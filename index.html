@@ -172,6 +172,7 @@ ol.steps li::before{content:counter(s);font-family:"JetBrains Mono",monospace;fo
 :focus-visible{outline:3px solid var(--b);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style id="kz-zurueck-css">.kz-zurueck{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;font:700 13px/1 "JetBrains Mono",ui-monospace,Consolas,monospace;color:inherit;text-decoration:none;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:10px;padding:8px 12px;margin-right:10px;background:color-mix(in srgb,currentColor 6%,transparent);white-space:nowrap}.kz-zurueck:hover{border-color:color-mix(in srgb,currentColor 50%,transparent)}.kz-zurueck.frei{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;background:color-mix(in srgb,Canvas 85%,transparent);backdrop-filter:blur(8px)}</style>
 </head>
 <body>
 
@@ -189,7 +190,7 @@ ol.steps li::before{content:counter(s);font-family:"JetBrains Mono",monospace;fo
   <p class="mini" style="margin-top:auto">Deine Daten bleiben nur auf diesem Gerät.</p>
 </aside>
 <div>
-<header class="top">
+<header class="top"><a class="kz-zurueck" href="https://start.kompassapps.de" aria-label="Zurück zur Startseite">‹ Zurück</a>
   <a class="logo" href="#start"><svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#111821"/><rect x="18" y="10" width="28" height="44" rx="6" fill="none" stroke="#34d399" stroke-width="4"/><line x1="18" y1="26" x2="46" y2="26" stroke="#34d399" stroke-width="4"/><line x1="24" y1="16" x2="24" y2="21" stroke="#34d399" stroke-width="4" stroke-linecap="round"/><line x1="24" y1="32" x2="24" y2="40" stroke="#34d399" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="46" r="11" fill="#fbbf24"/><path d="M41 46l4 4 7-8" fill="none" stroke="#111821" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Lebensmittel-Retter</b><small id="today"></small></span></a>
   <div class="theme" role="group" aria-label="Farbschema">
     <button data-th="dark" title="Dunkel">☾<span class="thl"> Dunkel</span></button><button data-th="light" title="Hell">☀<span class="thl"> Hell</span></button><button data-th="auto" title="Automatisch">◐<span class="thl"> Auto</span></button>
