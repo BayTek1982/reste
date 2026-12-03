@@ -15,12 +15,11 @@ Zuletzt bearbeitet: 03.12.2026
 - Keine Shorts, keine Reels, keine Vorlese-Stimme (Wunsch von Tekin).
 
 ## Offen / als Nächstes
-1. Hochladen auf reste.kompassapps.de, sobald Tekin „erledigt“ meldet (Repo + DNS).
-2. GitHub Pages einschalten, HTTPS erzwingen prüfen.
+1. Erledigt 03.12.2026: hochgeladen nach BayTek1982/reste (Zweig main).
+2. GitHub Pages einschalten (Tekin, Einstellung nicht per Werkzeug möglich): Source main / root, Custom domain reste.kompassapps.de, HTTPS erzwingen. Danach Seite am Handy prüfen und installieren.
 
 ## Warten auf Tekin
-- Leeres Repo BayTek1982/reste anlegen (öffentlich).
-- CNAME-Eintrag bei INWX: reste → baytek1982.github.io
+- Repo und DNS: erledigt (03.12.2026).
 
 ## Verbrauch bisher
 - 03.12.2026 · Konzept, Bau, Test, Artefakt, Webseiten-Dateien · Opus, hoch · geschätzt 15–25 % des 5-Stunden-Fensters (nicht gemessen)
