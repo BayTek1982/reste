@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Lebensmittel-Retter: Vorrat mit Haltbarkeit eintragen, rechtzeitig gewarnt werden, Reste-Rezepte finden. Daten bleiben auf dem Gerät.">
+<meta name="theme-color" content="#0a0e13">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reste-Retter">
+<title>Lebensmittel-Retter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, Kompass Dark
+   IDEA a kitchen control panel: the fridge as a live board of countdowns
+   PICTURE the "läuft bald ab" tile with day countdown bars, plus a fridge zone diagram in Tipps
+   COLOUR near-black ground, green (gerettet), amber (bald), red (abgelaufen), blue (Gefrierfach), violet (Rezepte)
+   TYPE JetBrains Mono headings + Inter text
+   LAYOUT phone: header, bento tiles, bottom nav; laptop: sidebar with search + content */
+:root{--bg:#f3f5f7;--s1:#ffffff;--s2:#eef1f4;--line:#d9dfe6;--ink:#0e1620;--mut:#566476;--g:#047857;--a:#b45309;--r:#c81e1e;--b:#1d4ed8;--v:#6d28d9;--gt:#04785718;--at:#b4530918;--rt:#c81e1e14;--bt:#1d4ed814;--vt:#6d28d914;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0e13;--s1:#111821;--s2:#17202b;--line:#243142;--ink:#e7edf3;--mut:#8d9cb0;--g:#34d399;--a:#fbbf24;--r:#f87171;--b:#60a5fa;--v:#a78bfa;--gt:#34d3991f;--at:#fbbf241f;--rt:#f871711f;--bt:#60a5fa1f;--vt:#a78bfa1f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0a0e13;--s1:#111821;--s2:#17202b;--line:#243142;--ink:#e7edf3;--mut:#8d9cb0;--g:#34d399;--a:#fbbf24;--r:#f87171;--b:#60a5fa;--v:#a78bfa;--gt:#34d3991f;--at:#fbbf241f;--rt:#f871711f;--bt:#60a5fa1f;--vt:#a78bfa1f;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;letter-spacing:-.02em;line-height:1.15;margin:0}
+h1{font-size:clamp(22px,4vw,30px);font-weight:800}
+h2{font-size:clamp(20px,3.4vw,26px);font-weight:800;margin-bottom:12px}
+h3{font-size:17px;font-weight:700}
+p{margin:0 0 10px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--b)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);min-height:100svh}
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:10px;flex:1;text-decoration:none;color:var(--ink)}
+.logo svg{flex:none}
+.logo b{font-family:"JetBrains Mono",monospace;font-size:17px;letter-spacing:-.02em}
+.logo small{display:block;color:var(--mut);font-size:12px;font-weight:500}
+.theme{display:flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--s1)}
+.theme button{border:0;background:none;border-radius:999px;padding:5px 9px;font-size:13px;color:var(--mut);white-space:nowrap}
+.theme button.on{background:var(--s2);color:var(--ink);font-weight:600}
+.icobtn{border:1px solid var(--line);background:var(--s1);border-radius:12px;width:40px;height:40px;display:grid;place-items:center;font-size:18px}
+main{padding:18px max(16px,env(safe-area-inset-right,0px)) calc(110px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-width:1100px;width:100%;margin:0 auto}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--s1);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav.bottom a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;text-decoration:none;color:var(--mut);font-size:11.5px;font-weight:600;border-radius:12px}
+nav.bottom a span{font-size:20px;line-height:1}
+nav.bottom a.on{color:var(--ink);background:var(--s2)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:31;border:0;border-radius:18px;background:var(--g);color:#04130c;font-weight:800;font-family:"JetBrains Mono",monospace;padding:14px 18px;font-size:16px;box-shadow:0 6px 20px #0004;display:flex;gap:6px;align-items:center}
+aside.side{display:none}
+aside.side .logo{flex:none}
+@media(min-width:900px){
+.wrap{grid-template-columns:260px minmax(0,1fr)}
+aside.side{display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100svh;border-right:1px solid var(--line);background:var(--s1);padding:18px 14px}
+aside.side a.nav{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;text-decoration:none;color:var(--mut);font-weight:600}
+aside.side a.nav.on{background:var(--s2);color:var(--ink)}
+aside.side .addbig{margin:8px 0;border:0;border-radius:14px;background:var(--g);color:#04130c;font-weight:800;padding:12px;font-family:"JetBrains Mono",monospace}
+nav.bottom,.fab{display:none}
+main{padding-bottom:40px}
+header.top .logo{visibility:hidden}
+}
+.search{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:16px}
+.sub{color:var(--mut);font-size:14px}
+.bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:720px){.bento{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:16px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.tile .big{font-family:"JetBrains Mono",monospace;font-size:clamp(28px,6vw,40px);font-weight:800;line-height:1}
+.tile .lab{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:15px}
+.tile .ico{font-size:28px;line-height:1}
+.tile.hero{grid-column:1/-1;border-color:color-mix(in srgb,var(--a) 45%,var(--line));background:linear-gradient(160deg,var(--at),var(--s1) 60%)}
+@media(min-width:720px){.tile.hero{grid-column:span 2;grid-row:span 2}}
+.tile.g{border-top:4px solid var(--g)}.tile.v{border-top:4px solid var(--v)}.tile.b{border-top:4px solid var(--b)}.tile.r{border-top:4px solid var(--r)}
+.rows{display:flex;flex-direction:column;gap:8px}
+.it{background:var(--s1);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.it .row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;width:100%;border:0;background:none;text-align:left}
+.emo{font-size:28px;width:44px;height:44px;display:grid;place-items:center;background:var(--s2);border-radius:12px}
+.nm{font-weight:600;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mut)}
+.bar{height:5px;border-radius:9px;background:var(--s2);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap;font-family:"JetBrains Mono",monospace}
+.st-ex{color:var(--r);background:var(--rt)}.st-today{color:var(--r);background:var(--rt)}.st-soon{color:var(--a);background:var(--at)}.st-ok{color:var(--g);background:var(--gt)}.st-frost{color:var(--b);background:var(--bt)}
+.bx-ex,.bx-today{background:var(--r)}.bx-soon{background:var(--a)}.bx-ok{background:var(--g)}.bx-frost{background:var(--b)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
+.btn{border:1px solid var(--line);background:var(--s2);border-radius:12px;padding:9px 12px;font-size:14px;font-weight:600;min-height:40px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--g);border-color:var(--g);color:#04130c}
+.btn.warn{color:var(--r)}
+.btn.blue{color:var(--b)}
+.btn.vio{color:var(--v)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--s1);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{background:var(--s1);border:1px dashed var(--line);border-radius:16px;padding:14px;color:var(--mut)}
+.alert{border-radius:16px;padding:12px 14px;margin-bottom:12px;border:1px solid}
+.alert.a{background:var(--at);border-color:color-mix(in srgb,var(--a) 40%,transparent)}
+.alert.r{background:var(--rt);border-color:color-mix(in srgb,var(--r) 40%,transparent)}
+.alert.bl{background:var(--bt);border-color:color-mix(in srgb,var(--b) 40%,transparent)}
+.foods{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.food{border:1px solid var(--line);background:var(--s1);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.food .e{font-size:30px;line-height:1.1}
+.food .n{font-size:13px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.food .d{font-size:11.5px;color:var(--mut)}
+.food.sel{border-color:var(--g);box-shadow:0 0 0 2px var(--g) inset}
+.panel{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:8px 11px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field>label,.flab{font-size:13px;font-weight:700;color:var(--mut)}
+input[type=date],input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;font-size:16px;min-height:42px}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--s2);font-size:20px}
+.step b{min-width:28px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:18px}
+.rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.rc{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:8px}
+.rc .top{display:flex;gap:10px;align-items:center}
+.rc .top .e{font-size:32px}
+.rc .uses{font-size:13px;color:var(--mut)}
+.rc .uses b{color:var(--a)}
+.badge{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;border-radius:8px;padding:2px 7px;white-space:nowrap}
+.badge.full{background:var(--gt);color:var(--g)}.badge.part{background:var(--at);color:var(--a)}.badge.none{background:var(--s2);color:var(--mut)}
+.ing{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}
+.ing li{display:flex;gap:8px;align-items:center;background:var(--s2);border-radius:10px;padding:8px 10px}
+.ing .ok{color:var(--g);font-weight:800}.ing .no{color:var(--mut);font-weight:800}
+ol.steps{padding-left:0;list-style:none;counter-reset:s;margin:0}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;margin-bottom:12px}
+ol.steps li::before{content:counter(s);font-family:"JetBrains Mono",monospace;font-weight:800;background:var(--vt);color:var(--v);border-radius:10px;height:34px;display:grid;place-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:760px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tip{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:16px}
+.tip h3{margin-bottom:8px}
+.tip ul{margin:0;padding-left:20px}
+.tip li{margin-bottom:5px}
+.lbl{border-radius:12px;padding:12px;border:2px solid;margin-bottom:8px}
+.lbl .mono{font-size:13px;font-weight:800}
+.fridge{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:16px;align-items:center}
+@media(max-width:480px){.fridge{grid-template-columns:120px minmax(0,1fr)}}
+.zone{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;margin-bottom:8px;font-size:14px}
+.zone b.n{font-family:"JetBrains Mono",monospace;border-radius:8px;height:26px;display:grid;place-items:center;color:#fff;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px}
+.kpi .v{font-family:"JetBrains Mono",monospace;font-size:clamp(24px,5vw,32px);font-weight:800;line-height:1.1;white-space:nowrap}
+.kpi .k{font-size:13px;color:var(--mut);font-weight:600}
+.ring{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ring div{width:88px;height:88px;border-radius:50%;background:var(--s1);display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-weight:800;font-size:22px}
+.mrow{display:grid;grid-template-columns:44px minmax(0,1fr) 72px;gap:8px;align-items:center;font-size:13px;margin-bottom:8px}
+.mrow .tr{display:flex;flex-direction:column;gap:3px}
+.mrow .tr i{display:block;height:9px;border-radius:5px;min-width:2px}
+.mrow .num{font-family:"JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+.lex{width:100%;border-collapse:collapse;font-size:14px}
+.lex td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:14px;max-width:min(92vw,460px);box-shadow:0 8px 24px #0005}
+.toast button{border:0;background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 10px;font-weight:700;white-space:nowrap}
+@media(min-width:900px){.toast{bottom:30px}}
+.modal{position:fixed;inset:0;z-index:60;background:#0008;display:grid;place-items:end center;padding:0}
+@media(min-width:700px){.modal{place-items:center;padding:20px}}
+.sheet{background:var(--s1);border:1px solid var(--line);border-radius:22px 22px 0 0;width:min(100%,560px);max-height:88svh;overflow:auto;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
+@media(min-width:700px){.sheet{border-radius:22px}}
+.chk{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--s2);margin-bottom:6px}
+.chk input{width:22px;height:22px;accent-color:var(--g)}
+.sec{margin:22px 0 10px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.sec h3{font-size:15px}
+.mini{font-size:12px;color:var(--mut)}
+.hide,[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+<aside class="side" aria-label="Seitenleiste">
+  <a class="logo" href="#start" style="visibility:visible;margin-bottom:8px"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#111821"/><rect x="18" y="10" width="28" height="44" rx="6" fill="none" stroke="#34d399" stroke-width="4"/><line x1="18" y1="26" x2="46" y2="26" stroke="#34d399" stroke-width="4"/><line x1="24" y1="16" x2="24" y2="21" stroke="#34d399" stroke-width="4" stroke-linecap="round"/><line x1="24" y1="32" x2="24" y2="40" stroke="#34d399" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="46" r="11" fill="#fbbf24"/><path d="M41 46l4 4 7-8" fill="none" stroke="#111821" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Lebensmittel-Retter</b><small>Weniger wegwerfen</small></span></a>
+  <input id="q" class="search" type="search" placeholder="Suchen: Lebensmittel, Rezept …" aria-label="Suchen">
+  <button class="addbig" data-go="neu">＋ Hinzufügen</button>
+  <a class="nav" href="#start" data-v="start">⌂ Start</a>
+  <a class="nav" href="#vorrat" data-v="vorrat">▤ Vorrat</a>
+  <a class="nav" href="#rezepte" data-v="rezepte">🍳 Rezepte</a>
+  <a class="nav" href="#tipps" data-v="tipps">💡 Tipps</a>
+  <a class="nav" href="#statistik" data-v="statistik">📊 Statistik</a>
+  <p class="mini" style="margin-top:auto">Deine Daten bleiben nur auf diesem Gerät.</p>
+</aside>
+<div>
+<header class="top">
+  <a class="logo" href="#start"><svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#111821"/><rect x="18" y="10" width="28" height="44" rx="6" fill="none" stroke="#34d399" stroke-width="4"/><line x1="18" y1="26" x2="46" y2="26" stroke="#34d399" stroke-width="4"/><line x1="24" y1="16" x2="24" y2="21" stroke="#34d399" stroke-width="4" stroke-linecap="round"/><line x1="24" y1="32" x2="24" y2="40" stroke="#34d399" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="46" r="11" fill="#fbbf24"/><path d="M41 46l4 4 7-8" fill="none" stroke="#111821" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Lebensmittel-Retter</b><small id="today"></small></span></a>
+  <div class="theme" role="group" aria-label="Farbschema">
+    <button data-th="dark" title="Dunkel">☾<span class="thl"> Dunkel</span></button><button data-th="light" title="Hell">☀<span class="thl"> Hell</span></button><button data-th="auto" title="Automatisch">◐<span class="thl"> Auto</span></button>
+  </div>
+  <button class="icobtn" id="setbtn" aria-label="Einstellungen">⚙</button>
+</header>
+<main id="main" aria-live="polite"></main>
+</div>
+</div>
+<button class="fab" data-go="neu" aria-label="Lebensmittel hinzufügen">＋ Neu</button>
+<nav class="bottom" aria-label="Hauptmenü">
+  <a href="#start" data-v="start"><span>⌂</span>Start</a>
+  <a href="#vorrat" data-v="vorrat"><span>▤</span>Vorrat</a>
+  <a href="#rezepte" data-v="rezepte"><span>🍳</span>Rezepte</a>
+  <a href="#tipps" data-v="tipps"><span>💡</span>Tipps</a>
+  <a href="#statistik" data-v="statistik"><span>📊</span>Statistik</a>
+</nav>
+<div id="toast" class="toast" hidden></div>
+<div id="modal" class="modal" hidden></div>
+
+<script>
+{
+const SITE=true;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('lr_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('lr_'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- Daten: Lebensmittel ---------- */
+const CATS={gemuese:['Gemüse','🥕'],obst:['Obst','🍎'],milch:['Milch & Ei','🧀'],fleisch:['Fleisch & Fisch','🍗'],brot:['Brot','🍞'],vorrat:['Vorrat','🥫'],reste:['Reste','🍲']};
+const ORTE={kuehl:'Kühlschrank',vorrat:'Vorrat',frost:'Gefrierfach'};
+// key|Name|Symbol|Kategorie|Ort|Tage|Art|Gramm|Euro|Monate einfrieren|Lagertipp
+const FOOD_RAW=`tomaten|Tomaten|🍅|gemuese|vorrat|7|MHD|500|2|6|Nicht in den Kühlschrank, dort verlieren sie Geschmack. Nicht neben Äpfel legen. Einfrieren nur für Soße.
+gurke|Gurke|🥒|gemuese|kuehl|7|MHD|400|0.8|0|Im Gemüsefach, weg von Tomaten und Äpfeln. Einfrieren macht sie matschig.
+paprika|Paprika|🫑|gemuese|kuehl|10|MHD|300|1.5|10|Im Gemüsefach. Zum Einfrieren in Streifen schneiden.
+moehren|Möhren|🥕|gemuese|kuehl|21|MHD|1000|1.3|12|Grün abschneiden, sonst werden sie schnell weich. Vor dem Einfrieren 3 Minuten blanchieren.
+zucchini|Zucchini|🥒|gemuese|kuehl|10|MHD|400|1.2|8|Im Gemüsefach. Geraspelt einfrieren, dann für Suppe oder Puffer nehmen.
+brokkoli|Brokkoli|🥦|gemuese|kuehl|5|MHD|500|1.8|12|In ein feuchtes Tuch wickeln. Röschen kurz blanchieren und einfrieren.
+spinat|Spinat, frisch|🥬|gemuese|kuehl|3|MHD|250|2|10|Schnell verbrauchen. Kurz blanchieren, ausdrücken und portionsweise einfrieren.
+salat|Blattsalat|🥬|gemuese|kuehl|4|MHD|300|1.3|0|In feuchtem Tuch im Gemüsefach. Welke Blätter 10 Minuten in kaltes Wasser legen, dann werden sie wieder knackig.
+pilze|Champignons|🍄|gemuese|kuehl|4|MHD|250|1.8|6|In einer Papiertüte statt in Plastik, sonst werden sie schmierig. Geschnitten roh einfrieren.
+lauch|Lauch|🌿|gemuese|kuehl|10|MHD|400|1.2|6|Im Gemüsefach. In Ringe geschnitten einfrieren.
+kraeuter|Frische Kräuter|🌿|gemuese|kuehl|5|MHD|30|1|6|Wie Blumen ins Wasserglas stellen. Gehackt mit etwas Öl im Eiswürfelbehälter einfrieren.
+kartoffeln|Kartoffeln|🥔|gemuese|vorrat|30|MHD|2000|2.5|0|Dunkel und kühl lagern, nicht im Kühlschrank. Grüne Stellen und Keime großzügig wegschneiden. Roh nicht einfrieren.
+zwiebeln|Zwiebeln|🧅|gemuese|vorrat|30|MHD|1000|1.2|6|Kühl, dunkel und trocken lagern, nicht im Kühlschrank und nicht neben Kartoffeln.
+knoblauch|Knoblauch|🧄|gemuese|vorrat|60|MHD|100|0.8|6|Trocken und luftig lagern.
+avocado|Avocado|🥑|gemuese|vorrat|4|MHD|200|1.3|6|Unreif bei Zimmertemperatur. Reif in den Kühlschrank, dann hält sie 2–3 Tage länger.
+aepfel|Äpfel|🍎|obst|kuehl|30|MHD|1000|2.5|6|Im Kühlschrank halten sie viel länger. Sie lassen anderes Obst schneller reifen, also getrennt lagern.
+bananen|Bananen|🍌|obst|vorrat|5|MHD|1000|1.5|3|Getrennt von anderem Obst lagern. Braune Bananen schälen und einfrieren: perfekt für Kuchen, Smoothies und Eis.
+beeren|Beeren|🍓|obst|kuehl|3|MHD|250|2.5|12|Erst kurz vor dem Essen waschen. Einzeln auf einem Teller vorfrieren, dann in eine Dose.
+trauben|Weintrauben|🍇|obst|kuehl|7|MHD|500|2.5|10|Ungewaschen im Kühlschrank. Gefroren sind sie ein Snack wie Eis.
+birnen|Birnen|🍐|obst|kuehl|7|MHD|500|1.8|6|Reife Birnen in den Kühlschrank. Druckstellen schnell verbrauchen.
+orangen|Orangen|🍊|obst|vorrat|14|MHD|1000|2|3|Kühl und luftig lagern. Saft lässt sich einfrieren.
+zitronen|Zitronen|🍋|obst|kuehl|21|MHD|300|1|3|Im Kühlschrank bleiben sie länger saftig. Saft im Eiswürfelbehälter einfrieren.
+milch|Milch|🥛|milch|kuehl|7|MHD|1000|1.1|3|Offen hinten im Kühlschrank, nicht in der Tür. Nach dem Öffnen in etwa 3 Tagen verbrauchen.
+joghurt|Joghurt|🥣|milch|kuehl|14|MHD|500|1|0|Oft noch Tage bis Wochen nach dem MHD gut. Prüfen: schauen, riechen, probieren.
+quark|Quark|🥣|milch|kuehl|14|MHD|500|1|0|Oft lange über das MHD hinaus gut. Wasser oben drauf ist normal, einfach unterrühren.
+sahne|Sahne|🥛|milch|kuehl|10|MHD|200|0.8|3|Zum Einfrieren vorher steif schlagen und als Tupfen einfrieren.
+butter|Butter|🧈|milch|kuehl|30|MHD|250|2.3|6|In der Butterdose im Kühlschrank. Lässt sich gut einfrieren.
+kaese|Käse|🧀|milch|kuehl|14|MHD|200|2|4|Hartkäse in Papier oder Wachstuch wickeln. Gerieben lässt er sich gut einfrieren.
+feta|Feta|🧀|milch|kuehl|14|MHD|200|1.5|3|Angebrochen in Salzwasser oder Öl legen.
+mozzarella|Mozzarella|🧀|milch|kuehl|7|MHD|125|1|0|In der Lake lassen. Nach dem Öffnen schnell verbrauchen.
+frischkaese|Frischkäse|🧀|milch|kuehl|14|MHD|200|1.2|0|Immer mit sauberem Messer entnehmen, dann hält er länger.
+eier|Eier, 10 Stück|🥚|milch|kuehl|21|MHD|600|3|10|Spitze nach unten in den Kühlschrank. Wassertest: Sinkt das Ei, ist es frisch. Nur aufgeschlagen und verquirlt einfrieren.
+hackfleisch|Hackfleisch|🥩|fleisch|kuehl|1|VD|500|4|3|Verbrauchsdatum: nach Ablauf nicht mehr essen. Am Kauftag braten oder sofort einfrieren.
+haehnchen|Hähnchen|🍗|fleisch|kuehl|2|VD|500|5|9|Ganz unten im Kühlschrank, dort ist es am kältesten. Roh aufgetaut nicht wieder einfrieren.
+fisch|Fisch, frisch|🐟|fleisch|kuehl|1|VD|300|5|6|Am Kauftag essen oder sofort einfrieren. Ganz unten im Kühlschrank lagern.
+wurst|Aufschnitt|🌭|fleisch|kuehl|7|VD|150|2|2|Geöffnet in einer Dose lagern und in 2–3 Tagen essen.
+schinken|Schinken|🥓|fleisch|kuehl|7|VD|150|2.2|2|Geöffnet gut abdecken und schnell essen.
+speck|Speck, Würfel|🥓|fleisch|kuehl|21|MHD|200|2|3|Geräucherter Speck hält lange. Angebrochen gut verschließen.
+brot|Brot|🍞|brot|vorrat|4|MHD|750|3.5|3|Im Brotkasten, nicht im Kühlschrank (dort wird es schneller alt). In Scheiben einfrieren und direkt toasten.
+broetchen|Brötchen|🥖|brot|vorrat|1|MHD|300|1.5|3|Am selben Tag essen oder einfrieren. Aufbacken macht sie wieder knusprig.
+toast|Toastbrot|🍞|brot|vorrat|7|MHD|500|1.3|3|Verschlossen im Brotkasten. Scheiben gefroren direkt in den Toaster.
+tortilla|Tortilla-Fladen|🫓|brot|vorrat|14|MHD|370|1.8|3|Angebrochen gut verschließen. Lassen sich gut einfrieren.
+nudeln|Nudeln|🍝|vorrat|vorrat|365|MHD|500|1.2|0|Trocken lagern. Halten meist weit über das MHD hinaus.
+reis|Reis|🍚|vorrat|vorrat|365|MHD|1000|2|0|Trocken und gut verschlossen lagern. Hält meist weit über das MHD hinaus.
+mehl|Mehl|🌾|vorrat|vorrat|180|MHD|1000|1|0|Trocken und gut verschlossen, damit keine Motten hineinkommen.
+haferflocken|Haferflocken|🥣|vorrat|vorrat|180|MHD|500|0.9|0|Gut verschlossen und trocken lagern.
+dosentomaten|Tomaten aus der Dose|🥫|vorrat|vorrat|365|MHD|400|0.9|3|Ungeöffnet sehr lange haltbar. Angebrochen in ein Glas umfüllen und in 3 Tagen verbrauchen.
+bohnen|Bohnen, Dose|🫘|vorrat|vorrat|365|MHD|400|0.9|3|Ungeöffnet sehr lange haltbar. Gewölbte Dosen nicht mehr essen.
+kichererbsen|Kichererbsen, Dose|🫘|vorrat|vorrat|365|MHD|400|1|3|Ungeöffnet sehr lange haltbar.
+linsen|Rote Linsen|🫘|vorrat|vorrat|365|MHD|500|2|0|Trocken lagern. Halten meist weit über das MHD hinaus.
+mais|Mais, Dose|🌽|vorrat|vorrat|365|MHD|300|1|3|Ungeöffnet sehr lange haltbar. Angebrochen umfüllen.
+kokosmilch|Kokosmilch|🥥|vorrat|vorrat|365|MHD|400|1.5|3|Angebrochen in ein Glas umfüllen. Reste in Eiswürfelform einfrieren.
+reis_gekocht|Gekochter Reis|🍚|reste|kuehl|1|Rest|300|0.5|1|Schnell abkühlen lassen, in den Kühlschrank und spätestens am nächsten Tag essen.
+nudeln_gekocht|Gekochte Nudeln|🍝|reste|kuehl|2|Rest|300|0.5|1|Mit etwas Öl mischen, damit sie nicht kleben. In 2 Tagen essen.
+kartoffeln_gekocht|Gekochte Kartoffeln|🥔|reste|kuehl|2|Rest|400|0.6|0|Perfekt für Bratkartoffeln oder Salat. In 2 Tagen essen.
+essensreste|Essensreste|🍲|reste|kuehl|2|Rest|400|3|3|In einer Dose abkühlen lassen, beschriften, in 2 Tagen essen oder einfrieren.`;
+const FOODS=FOOD_RAW.split('\n').map(l=>{const [key,name,emo,cat,ort,tage,art,g,eur,frier,tipp]=l.split('|');return {key,name,emo,cat,ort,tage:+tage,art,g:+g,eur:+eur,frier:+frier,tipp}});
+const F=Object.fromEntries(FOODS.map(f=>[f.key,f]));
+const MEAT=new Set(['hackfleisch','haehnchen','fisch','wurst','schinken','speck']);
+
+/* ---------- Daten: Rezepte ---------- */
+// Name|Symbol|Minuten|Hauptzutaten (Komma, Alternativen mit /)|weitere Zutaten|Schritte mit >
+const REC_RAW=`Bauernfrühstück|🍳|20|kartoffeln_gekocht/kartoffeln,eier,zwiebeln|speck,schinken,kraeuter|Gekochte Kartoffeln in Scheiben schneiden. Rohe vorher 20 Minuten kochen.>Zwiebel würfeln und mit den Kartoffeln in Öl goldbraun braten.>Eier mit Salz und Pfeffer verquirlen und darübergießen.>Stocken lassen und mit Kräutern bestreuen.
+Gebratener Reis|🍚|15|reis_gekocht/reis,eier|moehren,paprika,zwiebeln,mais,brokkoli|Reis vom Vortag nehmen oder frisch kochen und abkühlen lassen.>Gemüse klein schneiden und in heißem Öl 3–4 Minuten braten.>Reis dazugeben und kräftig mitbraten.>Eier an den Rand schlagen, verrühren und unterheben. Mit Sojasoße oder Salz würzen.
+Nudeln mit Tomatensoße|🍝|20|nudeln,dosentomaten/tomaten,zwiebeln|knoblauch,kraeuter,kaese|Nudeln in Salzwasser kochen.>Zwiebel und Knoblauch würfeln und in Öl andünsten.>Tomaten dazugeben, 10 Minuten köcheln, mit Salz, Pfeffer und etwas Zucker würzen.>Mit den Nudeln mischen, Käse und Kräuter darüber.
+Spaghetti Bolognese|🍝|35|nudeln,hackfleisch,dosentomaten|zwiebeln,moehren,knoblauch|Zwiebel und Möhre fein würfeln.>Hackfleisch krümelig braten, Gemüse dazugeben.>Tomaten dazu und 20 Minuten leise köcheln lassen, würzen.>Nudeln kochen und mit der Soße servieren.
+Arme Ritter|🍞|15|brot/toast/broetchen,eier,milch|butter,beeren,aepfel|Eier mit Milch und einer Prise Zucker verquirlen.>Altes Brot in Scheiben kurz darin einweichen.>In Butter von beiden Seiten goldbraun braten.>Mit Zimt und Zucker oder Obst servieren.
+Brotsalat|🥗|15|brot/broetchen,tomaten,gurke|zwiebeln,kraeuter,mozzarella|Altes Brot würfeln und in Öl knusprig rösten.>Tomaten und Gurke klein schneiden.>Mit Öl, Essig, Salz und Pfeffer anmachen.>Brotwürfel kurz vor dem Essen untermischen.
+Bananen-Pfannkuchen|🥞|15|bananen,eier|haferflocken,mehl,milch|Reife Bananen mit einer Gabel zerdrücken.>Mit Eiern und 2 Esslöffeln Haferflocken oder Mehl verrühren.>Kleine Pfannkuchen in etwas Öl von beiden Seiten braten.>Mit Obst oder Joghurt essen.
+Pfannkuchen|🥞|20|mehl,eier,milch|aepfel,beeren,bananen|200 g Mehl, 2 Eier, 300 ml Milch und eine Prise Salz glatt rühren.>Teig 10 Minuten ruhen lassen.>Dünn in einer heißen Pfanne mit Öl ausbacken.>Süß mit Obst oder herzhaft mit Käse füllen.
+Gemüsesuppe|🍲|30|moehren,kartoffeln,zwiebeln|lauch,zucchini,brokkoli,kraeuter|Alles Gemüse klein schneiden.>Zwiebel in Öl andünsten, restliches Gemüse dazu.>Mit Wasser bedecken, Brühe dazu und 20 Minuten köcheln.>Würzen, nach Wunsch pürieren, Kräuter darüber.
+Tomatensuppe|🍅|25|tomaten/dosentomaten,zwiebeln|sahne,knoblauch,kraeuter|Zwiebel würfeln und andünsten.>Tomaten, auch weiche, grob schneiden und dazugeben.>Mit etwas Brühe 15 Minuten köcheln, dann pürieren.>Mit Salz, Pfeffer und einem Schuss Sahne abschmecken.
+Omelett|🍳|10|eier|kaese,schinken,pilze,paprika,spinat,kraeuter|3 Eier mit Salz und Pfeffer verquirlen.>Reste-Gemüse klein schneiden und kurz anbraten.>Eier darübergießen und bei mittlerer Hitze stocken lassen.>Käse darauf und zusammenklappen.
+Shakshuka|🍳|25|eier,dosentomaten/tomaten,paprika|zwiebeln,feta,knoblauch|Zwiebel und Paprika würfeln und weich dünsten.>Tomaten dazu, mit Paprikapulver und Kreuzkümmel würzen, 10 Minuten köcheln.>Mulden machen und die Eier hineinschlagen.>Deckel drauf, 6–8 Minuten garen. Feta darüberbröseln.
+Kartoffelsuppe|🥣|35|kartoffeln,lauch/zwiebeln|moehren,sahne,wurst|Kartoffeln, Lauch und Möhren klein schneiden.>In Öl andünsten und mit Brühe bedecken.>20 Minuten kochen, dann grob pürieren.>Würzen, nach Wunsch Wurststücke darin erwärmen.
+Ofengemüse|🥕|40|kartoffeln,moehren/zucchini/paprika|zwiebeln,feta,kraeuter,quark|Ofen auf 200 °C vorheizen.>Gemüse in grobe Stücke schneiden.>Mit Öl, Salz und Kräutern mischen und aufs Blech geben.>30–35 Minuten backen, Feta in den letzten 10 Minuten dazu.
+Nudelauflauf|🧀|35|nudeln_gekocht/nudeln,kaese,sahne/milch|schinken,brokkoli,tomaten,eier|Ofen auf 200 °C vorheizen. Nudeln kochen oder Reste nehmen.>Mit Gemüse und Schinken in eine Form geben.>Sahne oder Milch mit 1 Ei verquirlen, würzen und darübergießen.>Käse darüber und 20 Minuten backen.
+Kartoffelgratin|🥔|45|kartoffeln_gekocht/kartoffeln,kaese,sahne/milch|brokkoli,schinken,knoblauch|Kartoffeln in dünne Scheiben schneiden.>In eine gefettete Form schichten, salzen und pfeffern.>Mit Sahne oder Milch begießen, Käse darüber.>Bei 190 °C backen: gekochte Kartoffeln 20 Minuten, rohe 40 Minuten.
+Bananenbrot|🍌|70|bananen,mehl,eier|butter,haferflocken|3 sehr reife Bananen zerdrücken.>Mit 2 Eiern, 80 g Butter oder Öl und 80 g Zucker verrühren.>250 g Mehl und 1 Päckchen Backpulver unterrühren.>In einer Kastenform bei 180 °C etwa 55 Minuten backen.
+Apfel-Crumble|🍎|40|aepfel/birnen,haferflocken/mehl,butter||Obst schneiden und in eine Form geben.>Je 100 g Mehl oder Haferflocken, Butter und Zucker zu Streuseln kneten.>Streusel über das Obst geben.>Bei 180 °C 25–30 Minuten backen.
+Smoothie|🥤|5|bananen/beeren,joghurt/milch|spinat,aepfel,haferflocken|Obst schälen und grob schneiden.>Mit Joghurt oder Milch in den Mixer geben.>Fein pürieren. Weiche Bananen machen ihn schön süß.
+Overnight Oats|🥣|5|haferflocken,milch/joghurt|beeren,bananen,aepfel|5 Esslöffel Haferflocken mit 150 ml Milch oder Joghurt in ein Glas geben.>Über Nacht in den Kühlschrank stellen.>Morgens mit Obst belegen.
+Quesadillas|🌮|15|tortilla,kaese|mais,bohnen,paprika,haehnchen|Eine Hälfte der Tortilla mit Käse und Resten belegen.>Zuklappen.>In einer Pfanne ohne Fett von beiden Seiten knusprig braten.>In Stücke schneiden.
+Wraps|🌯|10|tortilla,salat|tomaten,gurke,haehnchen,frischkaese,schinken|Tortilla mit Frischkäse oder Joghurt bestreichen.>Salat und Gemüse in Streifen schneiden und darauflegen.>Fest einrollen und halbieren.
+Chili sin Carne|🌶️|35|bohnen,dosentomaten,mais|paprika,zwiebeln,reis|Zwiebel und Paprika würfeln und andünsten.>Bohnen, Mais und Tomaten dazugeben.>Mit Chili, Paprikapulver und Kreuzkümmel würzen.>20 Minuten köcheln, mit Reis oder Brot servieren.
+Chili con Carne|🌶️|40|hackfleisch,bohnen,dosentomaten|mais,paprika,zwiebeln,reis|Hackfleisch krümelig braten.>Zwiebel und Paprika dazu und kurz mitbraten.>Bohnen, Mais und Tomaten dazu und kräftig würzen.>25 Minuten köcheln lassen.
+Linsen-Dal|🍛|30|linsen,kokosmilch/dosentomaten,zwiebeln|knoblauch,spinat,reis,moehren|Zwiebel und Knoblauch andünsten, Curry und Kurkuma kurz mitrösten.>200 g rote Linsen, Kokosmilch oder Tomaten und 400 ml Wasser dazu.>15 Minuten köcheln, bis die Linsen weich sind.>Spinat unterheben und mit Reis servieren.
+Kichererbsen-Curry|🍛|25|kichererbsen,kokosmilch|spinat,tomaten,zwiebeln,reis|Zwiebel andünsten, Currypulver kurz mitrösten.>Abgetropfte Kichererbsen und Kokosmilch dazugeben.>10 Minuten köcheln, Spinat oder Tomaten dazu.>Mit Salz und Zitrone abschmecken.
+Hähnchen-Curry|🍛|30|haehnchen,kokosmilch|paprika,brokkoli,reis,zwiebeln|Hähnchen in Würfel schneiden und rundum anbraten.>Gemüse dazu und kurz mitbraten.>Currypaste oder Currypulver und Kokosmilch dazugeben.>10 Minuten köcheln, bis das Fleisch durch ist. Mit Reis essen.
+Gemüse-Curry|🍛|25|kokosmilch,zucchini/brokkoli/paprika/moehren|reis,zwiebeln,spinat|Gemüse klein schneiden und in Öl anbraten.>Currypulver darüberstreuen und kurz mitrösten.>Kokosmilch dazu und 10 Minuten köcheln.>Mit Reis servieren.
+Pilzpfanne|🍄|20|pilze,zwiebeln|sahne,kraeuter,nudeln,speck|Pilze in Scheiben schneiden, Zwiebel würfeln.>Pilze in heißem Öl scharf anbraten, Zwiebel dazu.>Mit Sahne ablöschen und würzen.>Mit Kräutern zu Nudeln, Brot oder Knödeln.
+Spinat mit Ei und Kartoffeln|🥬|30|spinat,eier,kartoffeln|sahne,knoblauch|Kartoffeln kochen.>Spinat mit Knoblauch in etwas Öl zusammenfallen lassen, Sahne dazu.>Eier 7 Minuten kochen oder als Spiegelei braten.>Alles zusammen anrichten.
+Gefüllte Paprika|🫑|50|paprika,hackfleisch/reis_gekocht/reis|kaese,dosentomaten,zwiebeln|Ofen auf 190 °C vorheizen. Paprika halbieren und entkernen.>Hackfleisch oder Reis mit Zwiebel und Gewürzen mischen.>In die Paprika füllen, Tomaten in die Form geben.>Käse darüber und 35 Minuten backen.
+Zucchini-Puffer|🥒|25|zucchini,eier,mehl|kaese,kraeuter,joghurt|Zucchini grob reiben, salzen und gut ausdrücken.>Mit Ei, 3 Esslöffeln Mehl und Käse mischen.>Kleine Puffer in Öl von beiden Seiten braten.>Mit Joghurt-Dip servieren.
+Kartoffelpuffer|🥔|30|kartoffeln,eier,mehl/haferflocken|zwiebeln,aepfel|Kartoffeln und Zwiebel fein reiben und gut ausdrücken.>Mit Ei, 2 Esslöffeln Mehl und Salz mischen.>Flache Puffer in reichlich Öl knusprig braten.>Mit Apfelmus aus weichen Äpfeln servieren.
+Griechischer Salat|🥗|10|gurke,tomaten,feta|paprika,zwiebeln|Gurke, Tomaten und Paprika in Stücke schneiden.>Zwiebel in Ringe schneiden.>Mit Öl, Essig, Salz und Oregano anmachen.>Feta darüberbröseln.
+Tomate mit Mozzarella|🍅|5|tomaten,mozzarella|kraeuter,brot|Tomaten und Mozzarella in Scheiben schneiden.>Abwechselnd auf einen Teller legen.>Salz, Pfeffer und Öl darüber, frische Kräuter dazu.
+Nudelsalat|🥗|20|nudeln_gekocht/nudeln,tomaten/paprika/gurke|mais,schinken,kaese,joghurt|Nudeln kochen oder Reste nehmen und abkühlen lassen.>Gemüse, Käse und Schinken klein schneiden.>Dressing aus Joghurt oder Öl, Essig, Salz und Pfeffer anrühren.>Alles mischen und etwas ziehen lassen.
+Kartoffelsalat|🥔|20|kartoffeln_gekocht/kartoffeln,zwiebeln|gurke,eier,wurst,joghurt|Kartoffeln kochen oder Reste nehmen, in Scheiben schneiden.>Zwiebel fein würfeln.>Warme Brühe mit Essig, Öl, Salz und Pfeffer darübergießen.>Gurke oder Ei untermischen und 30 Minuten ziehen lassen.
+Ofenkartoffeln mit Quark|🥔|45|kartoffeln,quark|kraeuter,knoblauch,gurke|Kartoffeln waschen, halbieren, mit Öl und Salz einreiben.>Bei 200 °C 35–40 Minuten backen.>Quark mit Kräutern, Salz und etwas Milch glatt rühren.>Zusammen servieren.
+Überbackener Toast|🍞|15|toast/brot,kaese|schinken,tomaten,pilze|Ofen auf 200 °C vorheizen.>Brot mit Schinken und Tomaten belegen.>Käse darauflegen.>8–10 Minuten überbacken, bis der Käse schmilzt.
+Brot-Pizza|🍕|15|brot/broetchen/toast,dosentomaten/tomaten,kaese|schinken,paprika,pilze,wurst|Ofen auf 220 °C vorheizen.>Brot mit Tomaten bestreichen und mit Oregano würzen.>Mit Resten belegen, Käse darüber.>10 Minuten backen.
+Fisch mit Kartoffeln|🐟|30|fisch,kartoffeln/reis|zitronen,brokkoli,kraeuter|Kartoffeln oder Reis kochen.>Fisch salzen und in Öl von jeder Seite 3–4 Minuten braten.>Gemüse dazu dünsten.>Mit Zitrone und Kräutern servieren.
+Hähnchen-Reis-Pfanne|🍗|30|haehnchen,reis_gekocht/reis|paprika,zucchini,mais,zwiebeln|Hähnchen in Streifen schneiden und anbraten.>Gemüse dazugeben und mitbraten.>Reis unterheben, mit Paprikapulver würzen.>Alles gut durchbraten, bis das Fleisch gar ist.
+Joghurt mit Obst|🍓|5|joghurt/quark,beeren/bananen/aepfel/birnen|haferflocken|Obst klein schneiden.>Auf Joghurt oder Quark geben.>Mit Haferflocken und etwas Honig bestreuen.
+Reste-Frittata|🍳|25|eier,essensreste/kartoffeln_gekocht/nudeln_gekocht/paprika/zucchini/brokkoli/spinat/pilze|kaese,kraeuter,zwiebeln|Reste klein schneiden und in einer ofenfesten Pfanne anbraten.>6 Eier mit Salz und Pfeffer verquirlen und darübergießen.>Käse darüber, bei kleiner Hitze 10 Minuten stocken lassen.>Kurz unter den Ofengrill, dann in Stücke schneiden.
+Obstsalat|🍇|10|aepfel/birnen,bananen/orangen/trauben/beeren|joghurt,zitronen|Alles Obst in Stücke schneiden.>Mit Zitronensaft beträufeln, damit nichts braun wird.>Mischen, nach Wunsch Joghurt dazu.
+Avocado-Brot|🥑|5|avocado,brot/toast/broetchen|tomaten,eier,zitronen|Avocado zerdrücken und mit Salz, Pfeffer und Zitrone würzen.>Brot toasten und bestreichen.>Mit Tomate oder Ei belegen.
+Käse-Lauch-Suppe|🥣|30|lauch,frischkaese/kaese|hackfleisch,zwiebeln,kartoffeln|Lauch in Ringe schneiden, Hackfleisch, wenn da, anbraten.>Lauch dazu, mit 1 Liter Brühe aufgießen.>15 Minuten köcheln.>Käse einrühren, bis er geschmolzen ist.
+Milchreis|🍚|35|reis,milch|aepfel,beeren,zitronen|125 g Reis mit 500 ml Milch und 1 Esslöffel Zucker aufkochen.>Bei kleinster Hitze 30 Minuten quellen lassen, öfter rühren.>Mit Zimt und Obst servieren.
+Brotknödel|🥟|40|broetchen/brot,eier,milch|zwiebeln,kraeuter,pilze|Altes Brot in Würfel schneiden.>Mit warmer Milch übergießen und 10 Minuten ziehen lassen.>Eier, Zwiebel und Kräuter dazu, kneten und Knödel formen.>In leicht siedendem Salzwasser 20 Minuten ziehen lassen.`;
+const RECIPES=REC_RAW.split('\n').map((l,i)=>{const [name,emo,min,main,opt,steps]=l.split('|');return {id:i,name,emo,min:+min,slots:main.split(',').map(s=>s.split('/')),opt:opt?opt.split(','):[],steps:steps.split('>'),veg:!main.split(/[,/]/).some(k=>MEAT.has(k))}});
+
+const TIPS=['Neues nach hinten, Älteres nach vorne: So isst du zuerst, was zuerst abläuft.','Das MHD ist kein Wegwerf-Datum. Schauen, riechen, probieren!','Braune Bananen sind perfekt für Bananenbrot oder Smoothies.','Altes Brot wird zu Brotsalat, Arme Ritter oder Brotknödeln.','Welker Salat wird in kaltem Wasser wieder knackig.','Reste beschriften: Was ist drin, wann gekocht?','Nicht hungrig einkaufen, dann kaufst du weniger, was du nicht brauchst.','Fleisch und Fisch gehören ganz unten in den Kühlschrank, dort ist es am kältesten.','Kräuter mit Öl im Eiswürfelbehälter einfrieren: fertig portioniert.','Tomaten, Kartoffeln und Zwiebeln gehören nicht in den Kühlschrank.'];
+
+/* ---------- Zustand ---------- */
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const z=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
+const addDays=(n,base)=>{const d=base?parseD(base):today();d.setDate(d.getDate()+n);return iso(d)};
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const left=it=>Math.round((parseD(it.datum)-today())/864e5);
+const deDate=s=>{const d=parseD(s);return z(d.getDate())+'.'+z(d.getMonth()+1)+'.'+d.getFullYear()};
+const nf=(n,d=1)=>n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let S={items:store.get('items',null),log:store.get('log',[]),cfg:Object.assign({warn:3,theme:'auto',notify:false,lastNote:''},store.get('cfg',{})),recent:store.get('recent',[])};
+function save(){store.set('items',S.items);store.set('log',S.log);store.set('cfg',S.cfg);store.set('recent',S.recent)}
+function mkItem(key,o={}){const f=F[key];return Object.assign({id:uid(),key,name:f.name,emo:f.emo,cat:f.cat,ort:f.ort,datum:addDays(f.tage),art:f.art,n:1,g:f.g,eur:f.eur,added:iso(today()),frozen:false},o)}
+function seed(){
+  const ex=(k,d,o={})=>mkItem(k,Object.assign({datum:addDays(d),beispiel:true},o));
+  S.items=[ex('hackfleisch',1),ex('spinat',0),ex('bananen',2),ex('joghurt',-2),ex('paprika',3),ex('eier',9),ex('kaese',12),ex('reis_gekocht',1),ex('brot',2),ex('tomaten',4),ex('zwiebeln',20),ex('nudeln',210),ex('dosentomaten',300),ex('kokosmilch',250),ex('haehnchen',80,{ort:'frost',frozen:true})];
+  const L=(k,daysAgo,typ,knapp)=>{const f=F[k];return {id:uid(),key:k,name:f.name,emo:f.emo,g:f.g,eur:f.eur,typ,knapp,datum:addDays(-daysAgo),beispiel:true}};
+  S.log=[L('milch',3,'gerettet',true),L('brot',6,'gerettet',true),L('aepfel',12,'gerettet',false),L('salat',15,'weg',false),L('joghurt',20,'gerettet',true),L('moehren',34,'gerettet',false),L('beeren',40,'weg',false),L('kaese',45,'gerettet',true),L('bananen',62,'gerettet',true),L('quark',70,'gerettet',true),L('broetchen',75,'weg',false),L('paprika',95,'gerettet',false)];
+  save();
+}
+if(!Array.isArray(S.items))seed();
+
+/* ---------- Status ---------- */
+function status(it){
+  const d=left(it),w=S.cfg.warn;
+  if(it.ort==='frost'&&d>w)return {c:'frost',t:d>60?'❄ bis '+deDate(it.datum).slice(0,5)+'.':'❄ noch '+d+' Tage'};
+  if(d<0)return {c:'ex',t:it.art==='VD'?'abgelaufen':'seit '+(-d)+(d===-1?' Tag':' Tagen')};
+  if(d===0)return {c:'today',t:'heute'};
+  if(d===1)return {c:'soon',t:'morgen'};
+  if(d<=w)return {c:'soon',t:'noch '+d+' Tage'};
+  return {c:'ok',t:d>60?'bis '+deDate(it.datum).slice(0,6)+deDate(it.datum).slice(8):'noch '+d+' Tage'};
+}
+const urgent=()=>S.items.filter(it=>left(it)<=S.cfg.warn).sort((a,b)=>left(a)-left(b));
+const sorted=arr=>arr.slice().sort((a,b)=>left(a)-left(b));
+function advice(it){const d=left(it);if(d>=0)return '';
+  if(it.art==='VD')return 'Verbrauchsdatum vorbei: bitte nicht mehr essen.';
+  if(it.art==='Rest')return 'Selbst Gekochtes: nur essen, wenn es sicher noch gut ist. Im Zweifel weg.';
+  return 'MHD vorbei: oft noch gut. Schauen, riechen, probieren.'}
+function barPct(it){const total=Math.max(1,(parseD(it.datum)-parseD(it.added))/864e5);return Math.max(3,Math.min(100,left(it)/total*100))}
+
+/* ---------- Rezepte bewerten ---------- */
+function haveMap(){const m={};for(const it of S.items){if(it.ort==='frost')continue;(m[it.key]=m[it.key]||[]).push(it)}for(const k in m)m[k].sort((a,b)=>left(a)-left(b));return m}
+function rate(r,m){
+  let have=0,urg=[],usedKeys=[];
+  for(const slot of r.slots){const k=slot.find(k=>m[k]&&!(m[k][0].art==='VD'&&left(m[k][0])<0));if(k){have++;usedKeys.push(k);const it=m[k][0];if(left(it)<=S.cfg.warn)urg.push(it)}}
+  let optHave=0;for(const k of r.opt){if(m[k]){optHave++;usedKeys.push(k);const it=m[k][0];if(left(it)<=S.cfg.warn&&!(it.art==='VD'&&left(it)<0))urg.push(it)}}
+  const miss=r.slots.length-have;
+  const score=(miss===0?100:miss===1?40:0)+urg.length*30+optHave*5-(urg.reduce((s,it)=>s+Math.max(0,left(it)),0));
+  return {have,miss,urg,optHave,score,usedKeys}
+}
+function slotName(slot){return slot.map(k=>F[k]?F[k].name:k).join(' oder ')}
+
+/* ---------- Ansicht ---------- */
+let view='start',ui={ort:'alle',open:null,rf:'passt',rkey:null,rq:'',add:{cat:'alle',q:'',sel:null},q:'',edit:null};
+const main=$('#main');
+function go(v){location.hash=v}
+function route(){
+  const h=(location.hash||'#start').slice(1);
+  view=h||'start';
+  document.querySelectorAll('[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===view.split('-')[0]||(a.dataset.v==='rezepte'&&view.startsWith('rezept-'))));
+  render();window.scrollTo(0,0);
+}
+function render(){
+  const v=view;
+  let html='';
+  if(v==='vorrat')html=vVorrat();
+  else if(v==='rezepte')html=vRezepte();
+  else if(v.startsWith('rezept-'))html=vRezept(+v.split('-')[1]);
+  else if(v==='tipps')html=vTipps();
+  else if(v==='statistik')html=vStat();
+  else if(v==='neu')html=vNeu();
+  else if(v==='suche')html=vSuche();
+  else html=vStart();
+  main.innerHTML=html;
+  $('.fab').hidden=(v==='neu');
+  if(v==='tipps')bindLex();
+}
+function itemRow(it,opts={}){
+  const s=status(it),open=ui.open===it.id,adv=advice(it);
+  const meta=[ORTE[it.ort],it.art==='Rest'?'Rest':it.art,it.n>1?it.n+'×':'' ,it.beispiel?'Beispiel':''].filter(Boolean).join(' · ');
+  let acts='';
+  if(open&&!opts.compact){
+    if(ui.edit===it.id){
+      acts=`<div class="acts" style="flex-direction:column;align-items:stretch">
+      <div class="field"><label for="ed-d">Datum</label><input type="date" id="ed-d" value="${it.datum}"></div>
+      <div class="field"><span class="flab">Ort</span><div class="seg" id="ed-o">${Object.entries(ORTE).map(([k,n])=>`<button data-o="${k}" class="${it.ort===k?'on':''}">${n}</button>`).join('')}</div></div>
+      <div class="field"><span class="flab">Art des Datums</span><div class="seg" id="ed-a">${['MHD','VD','Rest'].map(a=>`<button data-a="${a}" class="${it.art===a?'on':''}">${a==='MHD'?'Mindestens haltbar':a==='VD'?'Zu verbrauchen':'Selbst gekocht'}</button>`).join('')}</div></div>
+      <div class="field"><span class="flab">Anzahl</span><div class="step"><button data-act="ed-minus" aria-label="weniger">−</button><b id="ed-n">${it.n}</b><button data-act="ed-plus" aria-label="mehr">+</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="ed-save" data-id="${it.id}">Speichern</button><button class="btn" data-act="ed-cancel">Abbrechen</button><button class="btn warn" data-act="del" data-id="${it.id}">Löschen (falsch eingetragen)</button></div></div>`;
+    }else{
+      const f=F[it.key];
+      acts=`${adv?`<div class="acts"><span class="meta" style="color:var(--${it.art==='VD'?'r':'a'})">${adv}</span></div>`:''}
+      <div class="acts">
+      <button class="btn pri" data-act="eat" data-id="${it.id}">✓ Gegessen</button>
+      ${it.ort==='frost'?`<button class="btn blue" data-act="thaw" data-id="${it.id}">Auftauen</button>`:`<button class="btn blue" data-act="freeze" data-id="${it.id}" ${f&&!f.frier?'disabled title="Nicht gut zum Einfrieren"':''}>❄ Einfrieren</button>`}
+      ${F[it.key]?`<button class="btn vio" data-act="recipes" data-key="${it.key}">🍳 Rezepte</button>`:''}
+      <button class="btn" data-act="edit" data-id="${it.id}">✎ Ändern</button>
+      <button class="btn warn" data-act="waste" data-id="${it.id}">🗑 Weggeworfen</button>
+      ${SITE?`<button class="btn" data-act="ics" data-id="${it.id}">⏰ Kalender</button>`:''}
+      </div>${f?`<div class="acts"><span class="meta">💡 ${esc(f.tipp)}</span></div>`:''}`;
+    }
+  }
+  return `<div class="it"><button class="row" data-act="toggle" data-id="${it.id}" aria-expanded="${open}">
+    <span class="emo">${esc(it.emo)}</span>
+    <span><span class="nm">${esc(it.name)}</span><br><span class="meta">${esc(meta)}</span><span class="bar"><i class="bx-${s.c}" style="width:${barPct(it)}%"></i></span></span>
+    <span class="pill st-${s.c}">${s.t}</span></button>${acts}</div>`;
+}
+function vStart(){
+  const u=urgent(),m=haveMap();
+  const counts={kuehl:0,vorrat:0,frost:0};S.items.forEach(it=>counts[it.ort]++);
+  const rs=RECIPES.map(r=>({r,x:rate(r,m)})).filter(o=>o.x.miss===0).sort((a,b)=>b.x.score-a.x.score);
+  const st=stats();
+  const tip=TIPS[Math.floor(Date.now()/864e5)%TIPS.length];
+  const ex=S.items.some(i=>i.beispiel)||S.log.some(l=>l.beispiel);
+  return `${ex?`<div class="alert bl"><b>Das sind Beispiele</b>, damit du siehst, wie die App arbeitet.<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri" data-act="clear-ex">Beispiele löschen und loslegen</button><button class="btn" data-act="keep-ex">Behalten</button></div></div>`:''}
+  <div class="bento">
+   <div class="tile hero">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="lab">Läuft bald ab</div><div class="sub">in den nächsten ${S.cfg.warn} Tagen oder schon vorbei</div></div><div class="big" style="color:var(--a)">${u.length}</div></div>
+    <div class="rows" style="margin-top:6px">${u.length?u.slice(0,5).map(it=>itemRow(it,{compact:true})).join(''):`<div class="note">Alles im grünen Bereich. 🎉 Nichts läuft in den nächsten ${S.cfg.warn} Tagen ab.</div>`}</div>
+    ${u.length>5?`<a class="sub" href="#vorrat">und ${u.length-5} weitere …</a>`:''}
+    ${u.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><a class="btn pri" href="#rezepte">🍳 Rezepte für diese Reste</a><a class="btn" href="#vorrat">Zum Vorrat</a></div>`:''}
+   </div>
+   <a class="tile g" href="#vorrat"><span class="ico">▤</span><span class="lab">Vorrat</span><span class="big">${S.items.length}</span><span class="sub">Kühlschrank ${counts.kuehl} · Vorrat ${counts.vorrat} · Gefrierfach ${counts.frost}</span></a>
+   <a class="tile v" href="#rezepte"><span class="ico">🍳</span><span class="lab">Rezepte</span><span class="big">${rs.length}</span><span class="sub">passen jetzt${rs[0]?': z. B. '+esc(rs[0].r.name):''}</span></a>
+   <a class="tile r" href="#statistik"><span class="ico">📊</span><span class="lab">Gerettet</span><span class="big">${nf(st.g.kg)} kg</span><span class="sub">${st.g.n} Lebensmittel · etwa ${nf(st.g.eur,0)} €</span></a>
+   <a class="tile b" href="#tipps"><span class="ico">💡</span><span class="lab">Tipp des Tages</span><span class="sub" style="color:var(--ink)">${esc(tip)}</span></a>
+  </div>`;
+}
+function vVorrat(){
+  const list=sorted(S.items.filter(it=>ui.ort==='alle'||it.ort===ui.ort));
+  const groups=[['Abgelaufen',list.filter(it=>left(it)<0)],['Bald verbrauchen',list.filter(it=>left(it)>=0&&left(it)<=S.cfg.warn&&!(it.ort==='frost'&&left(it)>S.cfg.warn))],['Hat noch Zeit',list.filter(it=>left(it)>S.cfg.warn)]];
+  return `<h2>Vorrat</h2>
+  <div class="chips">${[['alle','Alle'],['kuehl','Kühlschrank'],['vorrat','Vorrat'],['frost','Gefrierfach']].map(([k,n])=>`<button class="chip ${ui.ort===k?'on':''}" data-act="ort" data-o="${k}">${n} <span class="mini">${k==='alle'?S.items.length:S.items.filter(i=>i.ort===k).length}</span></button>`).join('')}</div>
+  ${list.length?groups.filter(g=>g[1].length).map(([t,a])=>`<div class="sec"><h3>${t}</h3><span class="mini">${a.length}</span></div><div class="rows">${a.map(it=>itemRow(it)).join('')}</div>`).join(''):`<div class="note">Hier ist noch nichts. Tippe auf <b>＋ Neu</b>, um Lebensmittel einzutragen.</div>`}
+  <p class="mini" style="margin-top:16px">Tippe auf einen Eintrag für Gegessen, Einfrieren, Rezepte, Ändern oder Weggeworfen.</p>`;
+}
+function vNeu(){
+  const A=ui.add;
+  const q=A.q.trim().toLowerCase();
+  const list=FOODS.filter(f=>(A.cat==='alle'||f.cat===A.cat)&&(!q||f.name.toLowerCase().includes(q)));
+  const recent=S.recent.map(k=>F[k]).filter(Boolean).slice(0,8);
+  const sel=A.sel;
+  return `<h2>Hinzufügen</h2>
+  ${sel?panelAdd(sel):''}
+  <input class="search" id="addq" type="search" placeholder="Lebensmittel suchen …" value="${esc(A.q)}" style="margin-bottom:10px" aria-label="Lebensmittel suchen">
+  <div class="chips">${[['alle','Alle']].concat(Object.entries(CATS).map(([k,v])=>[k,v[1]+' '+v[0]])).map(([k,n])=>`<button class="chip ${A.cat===k?'on':''}" data-act="acat" data-c="${k}">${n}</button>`).join('')}</div>
+  ${recent.length&&!q&&A.cat==='alle'?`<div class="sec"><h3>Zuletzt</h3></div><div class="foods">${recent.map(foodBtn).join('')}</div><div class="sec"><h3>Alle Lebensmittel</h3></div>`:''}
+  <div class="foods">${list.map(foodBtn).join('')}<button class="food" data-act="custom"><span class="e">✎</span><span class="n">Eigenes Lebensmittel</span><span class="d">selbst eintragen</span></button></div>`;
+}
+function foodBtn(f){return `<button class="food ${ui.add.sel&&ui.add.sel.key===f.key?'sel':''}" data-act="pick" data-key="${f.key}"><span class="e">${f.emo}</span><span class="n">${esc(f.name)}</span><span class="d">${f.tage>=60?'lange haltbar':'≈ '+f.tage+(f.tage===1?' Tag':' Tage')}</span></button>`}
+function panelAdd(s){
+  const quick=[['Heute',0],['Morgen',1],['+3',3],['+1 Woche',7],['+2 Wochen',14],['+1 Monat',30],['+6 Monate',182]];
+  return `<div class="panel" id="addpanel">
+   <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><span class="emo">${esc(s.emo)}</span><div style="flex:1">${s.custom?`<input type="text" id="cname" placeholder="Name, z. B. Hummus" value="${esc(s.name)}" style="width:100%">`:`<h3>${esc(s.name)}</h3>`}<div class="meta">${s.custom?'Eigenes Lebensmittel':'Vorschlag: '+(F[s.key].tage>=60?'lange haltbar':F[s.key].tage+' Tage')}</div></div><button class="icobtn" data-act="unpick" aria-label="Schließen">✕</button></div>
+   ${s.custom?`<div class="field"><span class="flab">Gruppe</span><div class="seg">${Object.entries(CATS).map(([k,v])=>`<button data-act="ccat" data-c="${k}" class="${s.cat===k?'on':''}">${v[1]} ${v[0]}</button>`).join('')}</div></div>`:''}
+   <div class="field"><span class="flab">Wo lagerst du es?</span><div class="seg">${Object.entries(ORTE).map(([k,n])=>`<button data-act="aort" data-o="${k}" class="${s.ort===k?'on':''}">${n}</button>`).join('')}</div></div>
+   <div class="field"><label for="adate">Haltbar bis</label><div class="seg" style="margin-bottom:6px">${quick.map(([n,d])=>`<button data-act="aq" data-d="${d}" class="${s.datum===addDays(d)?'on':''}">${n}</button>`).join('')}</div><input type="date" id="adate" value="${s.datum}"></div>
+   <div class="field"><span class="flab">Was steht auf der Packung?</span><div class="seg">${[['MHD','Mindestens haltbar bis'],['VD','Zu verbrauchen bis'],['Rest','Selbst gekocht']].map(([a,n])=>`<button data-act="aart" data-a="${a}" class="${s.art===a?'on':''}">${n}</button>`).join('')}</div></div>
+   <div class="field"><span class="flab">Anzahl</span><div class="step"><button data-act="aminus" aria-label="weniger">−</button><b>${s.n}</b><button data-act="aplus" aria-label="mehr">+</button></div></div>
+   ${s.ort==='frost'&&!s.custom&&!F[s.key].frier?`<div class="alert a">Hinweis: ${esc(s.name)} eignet sich nicht gut zum Einfrieren.</div>`:''}
+   <button class="btn pri" data-act="addnow" style="width:100%;justify-content:center;font-size:16px;min-height:48px">＋ ${esc(s.name||'Lebensmittel')} hinzufügen</button>
+  </div>`;
+}
+function vRezepte(){
+  const m=haveMap();
+  let all=RECIPES.map(r=>({r,x:rate(r,m)}));
+  const q=ui.rq.trim().toLowerCase();
+  if(q)all=all.filter(o=>o.r.name.toLowerCase().includes(q));
+  if(ui.rkey)all=all.filter(o=>o.r.slots.flat().includes(ui.rkey)||o.r.opt.includes(ui.rkey));
+  if(ui.rf==='passt')all=all.filter(o=>o.x.miss===0);
+  if(ui.rf==='fast')all=all.filter(o=>o.x.miss<=1);
+  if(ui.rf==='schnell')all=all.filter(o=>o.r.min<=15);
+  if(ui.rf==='veg')all=all.filter(o=>o.r.veg);
+  all.sort((a,b)=>b.x.score-a.x.score||a.r.min-b.r.min);
+  const fk=ui.rkey&&F[ui.rkey];
+  return `<h2>Rezepte</h2><p class="sub">Oben stehen die Rezepte, die am meisten von dem verbrauchen, was bald abläuft. Salz, Pfeffer, Öl, Zucker und Gewürze setzen wir voraus.</p>
+  <input class="search" id="rq" type="search" placeholder="Rezept suchen …" value="${esc(ui.rq)}" style="margin-bottom:10px" aria-label="Rezept suchen">
+  <div class="chips">${fk?`<button class="chip on" data-act="rkey-x">${fk.emo} mit ${esc(fk.name)} ✕</button>`:''}${[['passt','Passt jetzt'],['fast','Fehlt max. 1'],['alle','Alle '+RECIPES.length],['schnell','Schnell ≤ 15 Min.'],['veg','Ohne Fleisch']].map(([k,n])=>`<button class="chip ${ui.rf===k?'on':''}" data-act="rf" data-f="${k}">${n}</button>`).join('')}</div>
+  ${all.length?`<div class="rcards">${all.map(({r,x})=>`<a class="rc" href="#rezept-${r.id}"><div class="top"><span class="e">${r.emo}</span><div style="flex:1"><h3>${esc(r.name)}</h3><span class="mini">⏱ ${r.min} Min.${r.veg?' · ohne Fleisch':''}</span></div><span class="badge ${x.miss===0?'full':x.have?'part':'none'}">${x.have}/${r.slots.length}</span></div>
+  ${x.urg.length?`<div class="uses">Rettet: ${[...new Map(x.urg.map(it=>[it.key,it])).values()].map(it=>`<b>${esc(it.name)}</b> (${status(it).t})`).join(', ')}</div>`:x.miss?`<div class="uses">Es fehlt: ${r.slots.filter(sl=>!sl.some(k=>m[k])).map(slotName).map(esc).join(', ')}</div>`:`<div class="uses">Alle Hauptzutaten da.</div>`}</a>`).join('')}</div>`
+  :`<div class="note">${ui.rf==='passt'?'Für kein Rezept sind gerade alle Hauptzutaten da. Probiere „Fehlt max. 1“ oder „Alle“.':'Kein Rezept gefunden.'}</div>`}`;
+}
+function vRezept(id){
+  const r=RECIPES[id];if(!r)return vRezepte();
+  const m=haveMap(),x=rate(r,m);
+  const li=k=>{const it=m[k]&&m[k][0];return it?`<span class="pill st-${status(it).c}">${status(it).t}</span>`:''};
+  return `<a class="btn" href="#rezepte">← Alle Rezepte</a>
+  <div style="display:flex;gap:14px;align-items:center;margin:16px 0"><span style="font-size:52px">${r.emo}</span><div><h1>${esc(r.name)}</h1><div class="sub">⏱ ${r.min} Minuten · 2 Portionen${r.veg?' · ohne Fleisch':''}</div></div></div>
+  <div class="grid2"><div class="panel"><h3 style="margin-bottom:10px">Hauptzutaten</h3><ul class="ing">${r.slots.map(sl=>{const k=sl.find(k=>m[k]);return `<li><span class="${k?'ok':'no'}">${k?'✓':'○'}</span><span style="flex:1">${k?esc(F[k].emo+' '+F[k].name):esc(slotName(sl))}${k?'':' <span class="mini">fehlt</span>'}</span>${k?li(k):''}</li>`}).join('')}</ul>
+  ${r.opt.length?`<h3 style="margin:14px 0 10px">Passt auch dazu</h3><ul class="ing">${r.opt.map(k=>`<li><span class="${m[k]?'ok':'no'}">${m[k]?'✓':'○'}</span><span style="flex:1">${esc(F[k].emo+' '+F[k].name)}</span>${li(k)}</li>`).join('')}</ul>`:''}
+  <p class="mini">Grundzutaten wie Salz, Pfeffer, Öl, Zucker und Gewürze sind nicht aufgeführt.</p></div>
+  <div class="panel"><h3 style="margin-bottom:12px">So geht’s</h3><ol class="steps">${r.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>
+  <button class="btn pri" data-act="cooked" data-id="${r.id}" style="width:100%;justify-content:center;min-height:48px;font-size:16px" ${x.usedKeys.length?'':'disabled'}>✓ Gekocht! Zutaten austragen</button></div></div>`;
+}
+function vTipps(){
+  const fr=[['#ef4444','1','Oben: etwa 8 °C','Käse, Reste, Marmelade, Fertiggerichte'],['#f59e0b','2','Mitte: etwa 5 °C','Milch, Joghurt, Quark, Sahne'],['#3b82f6','3','Unten auf der Glasplatte: etwa 2 °C','Fleisch, Wurst, Fisch – die kälteste Stelle'],['#10b981','4','Gemüsefach: etwa 8–10 °C','Gemüse, Salat, Kräuter, empfindliches Obst'],['#a78bfa','5','Tür: am wärmsten','Butter, Eier, Getränke, Soßen, Senf']];
+  return `<h2>Tipps</h2>
+  <div class="grid2">
+  <div class="tip"><h3>MHD oder Verbrauchsdatum?</h3>
+   <div class="lbl" style="border-color:var(--g);background:var(--gt)"><div class="mono" style="color:var(--g)">MINDESTENS HALTBAR BIS …</div><p style="margin:6px 0 0">Das <b>Mindesthaltbarkeitsdatum (MHD)</b> ist ein Versprechen des Herstellers: Bis dahin bleiben Geschmack und Aussehen sicher gleich. Danach ist das Lebensmittel <b>oft noch tagelang oder wochenlang gut</b>. Prüfe es mit deinen Sinnen.</p></div>
+   <div class="lbl" style="border-color:var(--r);background:var(--rt)"><div class="mono" style="color:var(--r)">ZU VERBRAUCHEN BIS …</div><p style="margin:6px 0 0">Das <b>Verbrauchsdatum</b> steht auf leicht verderblichen Sachen wie Hackfleisch, frischem Geflügel oder Fisch. <b>Nach diesem Tag nicht mehr essen</b>, auch wenn es noch gut aussieht. Vorher einfrieren geht.</p></div>
+  </div>
+  <div class="tip"><h3>Der Sinne-Test bei abgelaufenem MHD</h3><ul><li><b>Schauen:</b> Schimmel, Verfärbung, gewölbter Deckel? Dann weg.</li><li><b>Riechen:</b> Riecht es sauer, muffig oder komisch? Dann weg.</li><li><b>Probieren:</b> Ein kleines Stück. Schmeckt es normal, ist es gut.</li><li><b>Schimmel:</b> Bei Brot, Joghurt, Marmelade, Obst und weichem Käse alles wegwerfen, nicht nur die Stelle. Bei Hartkäse großzügig wegschneiden.</li></ul></div>
+  <div class="tip"><h3>So ist dein Kühlschrank aufgeteilt</h3><div class="fridge">
+   <svg viewBox="0 0 160 260" role="img" aria-label="Kühlschrank mit 5 Zonen"><rect x="4" y="4" width="152" height="252" rx="14" fill="var(--s2)" stroke="var(--line)" stroke-width="3"/><rect x="14" y="14" width="104" height="232" rx="6" fill="var(--bg)"/><rect x="122" y="14" width="26" height="232" rx="6" fill="#a78bfa33"/>
+   <rect x="14" y="14" width="104" height="58" fill="#ef444426"/><rect x="14" y="76" width="104" height="58" fill="#f59e0b26"/><rect x="14" y="138" width="104" height="44" fill="#3b82f626"/><rect x="14" y="186" width="104" height="60" rx="4" fill="#10b98126"/>
+   <g stroke="var(--line)" stroke-width="3"><line x1="14" y1="74" x2="118" y2="74"/><line x1="14" y1="136" x2="118" y2="136"/><line x1="14" y1="184" x2="118" y2="184"/></g>
+   ${[[66,43,'#ef4444',1],[66,105,'#f59e0b',2],[66,160,'#3b82f6',3],[66,215,'#10b981',4],[135,130,'#a78bfa',5]].map(([x,y,c,n])=>`<circle cx="${x}" cy="${y}" r="13" fill="${c}"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" font-family="JetBrains Mono,monospace">${n}</text>`).join('')}</svg>
+   <div>${fr.map(([c,n,t,d])=>`<div class="zone"><b class="n" style="background:${c}">${n}</b><span><b>${t}</b><br><span class="meta">${d}</span></span></div>`).join('')}</div></div>
+   <p class="mini" style="margin-top:8px">Ideal sind höchstens 7 °C im Kühlschrank. Das Gefrierfach sollte −18 °C haben.</p></div>
+  <div class="tip"><h3>Das gehört nicht in den Kühlschrank</h3><ul><li><b>Tomaten:</b> verlieren Geschmack.</li><li><b>Kartoffeln, Zwiebeln, Knoblauch:</b> dunkel, kühl und trocken lagern.</li><li><b>Bananen und unreife Avocados:</b> werden im Kalten schwarz bzw. reifen nicht.</li><li><b>Brot:</b> wird im Kühlschrank schneller alt. Besser Brotkasten oder einfrieren.</li><li><b>Äpfel</b> getrennt lagern: Sie lassen anderes Obst schneller reifen.</li></ul></div>
+  <div class="tip"><h3>Richtig einfrieren</h3><ul><li>Luftdicht verpacken, so flach wie möglich: Das friert und taut schneller.</li><li>Immer <b>beschriften</b>: Was ist es, und wann eingefroren?</li><li>In Portionen einfrieren, die du auf einmal brauchst.</li><li>Gemüse wie Brokkoli, Möhren, Spinat vorher 2–3 Minuten in kochendem Wasser <b>blanchieren</b>, dann in Eiswasser.</li><li>Fleisch im Kühlschrank auftauen, nicht auf der Arbeitsfläche.</li><li>Roh Aufgetautes nicht wieder roh einfrieren. Gekocht darf es wieder ins Gefrierfach.</li><li>Nicht gut zum Einfrieren: Gurke, Blattsalat, rohe Kartoffeln, Joghurt, Mozzarella.</li></ul></div>
+  <div class="tip"><h3>Weniger wegwerfen im Alltag</h3><ul><li>Vor dem Einkaufen in den Kühlschrank schauen und eine Liste schreiben.</li><li>Nicht hungrig einkaufen.</li><li>Neues nach hinten, Älteres nach vorne stellen.</li><li>Einmal pro Woche einen <b>Reste-Tag</b> machen: Frittata, Suppe, Brot-Pizza.</li><li>Zu viel gekocht? Sofort eine Portion einfrieren.</li><li>In Deutschland landen pro Person etwa 78 kg Lebensmittel im Jahr im Müll (Thünen-Institut, Zahlen für 2020). Das meiste davon in Haushalten.</li></ul></div>
+  </div>
+  <div class="sec"><h3>Nachschlagen: ${FOODS.length} Lebensmittel</h3></div>
+  <input class="search" id="lexq" type="search" placeholder="z. B. Banane, Käse, Brot …" style="margin-bottom:8px" aria-label="Lebensmittel nachschlagen">
+  <div class="scroll"><table class="lex" id="lex"></table></div>`;
+}
+function bindLex(){
+  const t=$('#lex'),q=$('#lexq');
+  const draw=()=>{const s=q.value.trim().toLowerCase();t.innerHTML=FOODS.filter(f=>!s||f.name.toLowerCase().includes(s)).map(f=>`<tr><td style="font-size:24px;width:36px">${f.emo}</td><td><b>${esc(f.name)}</b><br><span class="meta">${ORTE[f.ort]} · ${f.art==='Rest'?'selbst gekocht':f.art} · ${f.tage>=60?'lange haltbar':'≈ '+f.tage+(f.tage===1?' Tag':' Tage')} · ${f.frier?'❄ '+f.frier+(f.frier===1?' Monat':' Monate'):'nicht einfrieren'}</span><br>${esc(f.tipp)}</td></tr>`).join('')||'<tr><td>Nichts gefunden.</td></tr>'};
+  q.addEventListener('input',draw);draw();
+}
+function stats(){
+  const r={g:{n:0,kg:0,eur:0,knapp:0},w:{n:0,kg:0,eur:0}};
+  for(const l of S.log){const t=l.typ==='weg'?r.w:r.g;t.n++;t.kg+=l.g/1000;t.eur+=l.eur;if(l.typ!=='weg'&&l.knapp)r.g.knapp++}
+  return r;
+}
+function vStat(){
+  const st=stats(),tot=st.g.n+st.w.n,q=tot?Math.round(st.g.n/tot*100):0;
+  const months=[];const t=today();
+  for(let i=5;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1);const key=d.getFullYear()+'-'+z(d.getMonth()+1);const L=S.log.filter(l=>l.datum.slice(0,7)===key);months.push({lab:d.toLocaleDateString('de-DE',{month:'short'}).replace('.',''),g:L.filter(l=>l.typ!=='weg').reduce((s,l)=>s+l.g,0)/1000,w:L.filter(l=>l.typ==='weg').reduce((s,l)=>s+l.g,0)/1000})}
+  const mx=Math.max(0.1,...months.map(m=>Math.max(m.g,m.w)));
+  const lastW=S.log.filter(l=>l.typ==='weg').map(l=>l.datum).sort().pop();
+  const first=S.log.map(l=>l.datum).sort()[0];
+  const streak=lastW?Math.round((t-parseD(lastW))/864e5):first?Math.round((t-parseD(first))/864e5):0;
+  const wc={};S.log.filter(l=>l.typ==='weg').forEach(l=>{wc[l.name]=wc[l.name]||{n:0,emo:l.emo};wc[l.name].n++});
+  const top=Object.entries(wc).sort((a,b)=>b[1].n-a[1].n).slice(0,3);
+  if(!tot)return `<h2>Statistik</h2><div class="note">Noch keine Zahlen. Sobald du etwas als <b>Gegessen</b> oder <b>Weggeworfen</b> markierst, siehst du hier, wie viel du rettest.</div>`;
+  return `<h2>Statistik</h2>
+  <div class="panel" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+   <div class="ring" style="background:conic-gradient(var(--g) ${q*3.6}deg,var(--r) 0)"><div>${q} %</div></div>
+   <div style="flex:1;min-width:200px"><h3>Deine Retter-Quote</h3><p class="sub" style="margin:4px 0 0">Von ${tot} Lebensmitteln hast du ${st.g.n} gegessen und ${st.w.n} weggeworfen.${streak>0?` Seit <b style="color:var(--ink)">${streak} ${streak===1?'Tag':'Tagen'}</b> nichts weggeworfen.`:''}</p></div>
+  </div>
+  <div class="kpis">
+   <div class="kpi"><div class="k">Gerettet</div><div class="v" style="color:var(--g)">${nf(st.g.kg)} kg</div><div class="mini">${st.g.n} Lebensmittel</div></div>
+   <div class="kpi"><div class="k">Gespart, geschätzt</div><div class="v" style="color:var(--g)">${nf(st.g.eur,0)} €</div><div class="mini">nach Durchschnittspreisen</div></div>
+   <div class="kpi"><div class="k">Knapp gerettet</div><div class="v" style="color:var(--a)">${st.g.knapp}</div><div class="mini">kurz vor oder nach dem Datum</div></div>
+   <div class="kpi"><div class="k">Weggeworfen</div><div class="v" style="color:var(--r)">${nf(st.w.kg)} kg</div><div class="mini">${st.w.n} Lebensmittel · etwa ${nf(st.w.eur,0)} €</div></div>
+  </div>
+  <div class="grid2"><div class="panel"><h3 style="margin-bottom:12px">Die letzten 6 Monate</h3>
+   ${months.map(m=>`<div class="mrow"><span class="mono">${m.lab}</span><span class="tr"><i style="width:${m.g/mx*100}%;background:var(--g)"></i><i style="width:${m.w/mx*100}%;background:var(--r)"></i></span><span class="num">${nf(m.g)} / ${nf(m.w)}</span></div>`).join('')}
+   <p class="mini"><span style="color:var(--g)">■</span> gerettet in kg &nbsp; <span style="color:var(--r)">■</span> weggeworfen in kg</p></div>
+  <div class="panel"><h3 style="margin-bottom:10px">Hier geht noch was</h3>${top.length?`<ul class="ing">${top.map(([n,o])=>`<li><span>${esc(o.emo)}</span><span style="flex:1">${esc(n)}</span><span class="mono">${o.n}×</span></li>`).join('')}</ul><p class="mini">Tipp: Davon weniger kaufen oder rechtzeitig einfrieren.</p>`:'<p class="sub">Du hast noch nichts weggeworfen. Stark!</p>'}
+  <p class="mini">Gewicht und Preis sind Durchschnittswerte pro Packung, also nur grobe Schätzungen.</p></div></div>`;
+}
+function vSuche(){
+  const q=ui.q.trim().toLowerCase();if(!q)return vStart();
+  const its=S.items.filter(i=>i.name.toLowerCase().includes(q));
+  const rs=RECIPES.filter(r=>r.name.toLowerCase().includes(q)||r.slots.flat().concat(r.opt).some(k=>F[k]&&F[k].name.toLowerCase().includes(q)));
+  const fs=FOODS.filter(f=>f.name.toLowerCase().includes(q));
+  return `<h2>Suche: „${esc(ui.q)}“</h2>
+  <div class="sec"><h3>Im Vorrat</h3><span class="mini">${its.length}</span></div>${its.length?`<div class="rows">${sorted(its).map(it=>itemRow(it)).join('')}</div>`:'<p class="sub">Nichts im Vorrat.</p>'}
+  <div class="sec"><h3>Rezepte</h3><span class="mini">${rs.length}</span></div>${rs.length?`<div class="rcards">${rs.map(r=>`<a class="rc" href="#rezept-${r.id}"><div class="top"><span class="e">${r.emo}</span><h3>${esc(r.name)}</h3></div></a>`).join('')}</div>`:'<p class="sub">Kein Rezept.</p>'}
+  <div class="sec"><h3>Lagertipps</h3></div>${fs.map(f=>`<div class="tip" style="margin-bottom:8px"><b>${f.emo} ${esc(f.name)}</b><br><span class="meta">${esc(f.tipp)}</span></div>`).join('')||'<p class="sub">Nichts gefunden.</p>'}`;
+}
+
+/* ---------- Aktionen ---------- */
+let undoSnap=null,toastT=null;
+function snap(){undoSnap=JSON.stringify({items:S.items,log:S.log})}
+function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button data-act="undo">Rückgängig</button>':''}`;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,5000)}
+function logIt(it,typ){const knapp=left(it)<=S.cfg.warn;S.log.push({id:uid(),key:it.key,name:it.name,emo:it.emo,g:it.g*it.n,eur:it.eur*it.n,typ,knapp,datum:iso(today())})}
+function finish(it,typ){snap();logIt(it,typ);S.items=S.items.filter(i=>i.id!==it.id);ui.open=null;save();render();toast(typ==='weg'?it.name+' als weggeworfen notiert':it.name+' gerettet 💚',true)}
+const byId=id=>S.items.find(i=>i.id===id);
+function modal(html){const m=$('#modal');m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false}
+function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML=''}
+
+document.addEventListener('click',e=>{
+  const go2=e.target.closest('[data-go]');if(go2){ui.add.sel=null;go(go2.dataset.go);return}
+  const th=e.target.closest('[data-th]');if(th){S.cfg.theme=th.dataset.th;save();applyTheme();return}
+  if(e.target.id==='modal'){closeModal();return}
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,id=b.dataset.id,it=id&&byId(id);
+  const A=ui.add;
+  switch(a){
+    case 'toggle':if(!main.contains(b)||view==='start'){ui.open=id;go('vorrat');return}ui.open=ui.open===id?null:id;ui.edit=null;render();break;
+    case 'eat':finish(it,'gerettet');break;
+    case 'waste':finish(it,'weg');break;
+    case 'freeze':{snap();const f=F[it.key];it.ort='frost';it.frozen=true;it.added=iso(today());it.datum=addDays(Math.round((f?f.frier:3)*30.4));save();render();toast(it.name+' eingefroren, hält bis '+deDate(it.datum),true);break}
+    case 'thaw':{snap();it.ort='kuehl';it.frozen=false;it.added=iso(today());it.datum=addDays(1);it.art=it.art==='MHD'?'MHD':it.art;save();render();toast(it.name+' taut im Kühlschrank auf. Bis morgen verbrauchen.',true);break}
+    case 'recipes':ui.rkey=b.dataset.key;ui.rf='alle';go('rezepte');break;
+    case 'edit':ui.edit=id;ui.editVals={ort:it.ort,art:it.art,n:it.n};render();break;
+    case 'ed-cancel':ui.edit=null;render();break;
+    case 'ed-minus':case 'ed-plus':{const v=ui.editVals;v.n=Math.max(1,v.n+(a==='ed-plus'?1:-1));$('#ed-n').textContent=v.n;break}
+    case 'ed-save':{snap();const v=ui.editVals;it.datum=$('#ed-d').value||it.datum;it.ort=v.ort;it.art=v.art;it.n=v.n;it.frozen=v.ort==='frost';delete it.beispiel;ui.edit=null;save();render();toast('Gespeichert',true);break}
+    case 'del':snap();S.items=S.items.filter(i=>i.id!==id);ui.open=null;ui.edit=null;save();render();toast('Eintrag gelöscht',true);break;
+    case 'undo':if(undoSnap){const o=JSON.parse(undoSnap);S.items=o.items;S.log=o.log;undoSnap=null;save();render();$('#toast').hidden=true}break;
+    case 'ort':ui.ort=b.dataset.o;render();break;
+    case 'clear-ex':snap();S.items=S.items.filter(i=>!i.beispiel);S.log=S.log.filter(l=>!l.beispiel);save();render();toast('Beispiele gelöscht. Jetzt deine Lebensmittel eintragen!',true);break;
+    case 'keep-ex':S.items.forEach(i=>delete i.beispiel);S.log.forEach(l=>delete l.beispiel);save();render();break;
+    case 'acat':A.cat=b.dataset.c;render();break;
+    case 'pick':{const f=F[b.dataset.key];A.sel={key:f.key,name:f.name,emo:f.emo,cat:f.cat,ort:f.ort,datum:addDays(f.tage),art:f.art,n:1};render();$('#addpanel').scrollIntoView({block:'start',behavior:'smooth'});break}
+    case 'custom':A.sel={custom:true,key:'eigen',name:'',emo:CATS.vorrat[1],cat:'vorrat',ort:'kuehl',datum:addDays(7),art:'MHD',n:1};render();$('#cname').focus();break;
+    case 'unpick':A.sel=null;render();break;
+    case 'ccat':A.sel.name=$('#cname').value;A.sel.cat=b.dataset.c;A.sel.emo=CATS[b.dataset.c][1];render();break;
+    case 'aort':keepName();A.sel.ort=b.dataset.o;if(b.dataset.o==='frost'&&!A.sel.custom&&F[A.sel.key].frier)A.sel.datum=addDays(Math.round(F[A.sel.key].frier*30.4));render();break;
+    case 'aq':keepName();A.sel.datum=addDays(+b.dataset.d);render();break;
+    case 'aart':keepName();A.sel.art=b.dataset.a;render();break;
+    case 'aminus':case 'aplus':keepName();A.sel.n=Math.max(1,A.sel.n+(a==='aplus'?1:-1));render();break;
+    case 'addnow':{keepName();const s=A.sel;const d=$('#adate').value||s.datum;
+      if(s.custom&&!s.name.trim()){$('#cname').focus();toast('Bitte einen Namen eingeben');return}
+      let item;if(s.custom)item={id:uid(),key:'eigen',name:s.name.trim(),emo:s.emo,cat:s.cat,ort:s.ort,datum:d,art:s.art,n:s.n,g:250,eur:1.5,added:iso(today()),frozen:s.ort==='frost'};
+      else item=mkItem(s.key,{ort:s.ort,datum:d,art:s.art,n:s.n,frozen:s.ort==='frost'});
+      snap();S.items.push(item);if(!s.custom){S.recent=[s.key].concat(S.recent.filter(k=>k!==s.key)).slice(0,8)}A.sel=null;save();render();toast(item.name+' hinzugefügt',true);break}
+    case 'rf':ui.rf=b.dataset.f;render();break;
+    case 'rkey-x':ui.rkey=null;render();break;
+    case 'cooked':openCooked(+id);break;
+    case 'cook-ok':{const ids=[...document.querySelectorAll('#modal input[type=checkbox]:checked')].map(c=>c.value);if(!ids.length){closeModal();return}snap();ids.forEach(i=>{const x=byId(i);if(x){logIt(x,'gerettet');S.items=S.items.filter(y=>y.id!==i)}});save();closeModal();render();toast(ids.length+(ids.length===1?' Lebensmittel':' Lebensmittel')+' gerettet 💚 Guten Appetit!',true);break}
+    case 'close':closeModal();break;
+    case 'warn':S.cfg.warn=+b.dataset.w;save();openSettings();render();break;
+    case 'export':doExport();break;
+    case 'wipe':modal(`<h2>Alles löschen?</h2><p>Vorrat und Statistik werden auf diesem Gerät gelöscht. Das kann man nicht rückgängig machen.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn warn" data-act="wipe-ok">Ja, alles löschen</button><button class="btn" data-act="close">Abbrechen</button></div>`);break;
+    case 'wipe-ok':S.items=[];S.log=[];S.recent=[];save();closeModal();render();toast('Alles gelöscht');break;
+    case 'reseed':seed();closeModal();go('start');render();break;
+    case 'notify':askNotify();break;
+    case 'ics':ics(it);break;
+  }
+});
+function keepName(){const c=$('#cname');if(c&&ui.add.sel)ui.add.sel.name=c.value}
+document.addEventListener('click',e=>{const o=e.target.closest('#ed-o [data-o]'),r=e.target.closest('#ed-a [data-a]');if(o){ui.editVals.ort=o.dataset.o;o.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===o))}if(r){ui.editVals.art=r.dataset.a;r.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===r))}});
+document.addEventListener('input',e=>{
+  if(e.target.id==='addq'){ui.add.q=e.target.value;const p=e.target.selectionStart;render();const n=$('#addq');n.focus();n.setSelectionRange(p,p)}
+  if(e.target.id==='rq'){ui.rq=e.target.value;const p=e.target.selectionStart;render();const n=$('#rq');n.focus();n.setSelectionRange(p,p)}
+  if(e.target.id==='adate'&&ui.add.sel){keepName();ui.add.sel.datum=e.target.value}
+  if(e.target.id==='q'){ui.q=e.target.value;if(view!=='suche'&&ui.q)go('suche');else render()}
+  if(e.target.id==='imp'){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!Array.isArray(o.items)||!Array.isArray(o.log))throw 0;S.items=o.items;S.log=o.log;save();closeModal();render();toast('Daten eingespielt')}catch(err){toast('Diese Datei passt nicht.')}})}
+});
+function openCooked(rid){
+  const r=RECIPES[rid],m=haveMap(),keys=[...new Set(r.slots.flat().concat(r.opt))].filter(k=>m[k]);
+  const firstOfSlot=new Set(r.slots.map(sl=>{const k=sl.find(k=>m[k]);return k&&m[k][0].id}).filter(Boolean));
+  modal(`<h2>${r.emo} ${esc(r.name)} gekocht</h2><p class="sub">Was hast du verbraucht? Diese Sachen werden als gerettet gezählt und aus dem Vorrat genommen.</p>
+  ${keys.map(k=>m[k].map(it=>`<label class="chk"><input type="checkbox" value="${it.id}" ${firstOfSlot.has(it.id)?'checked':''}><span style="flex:1">${esc(it.emo+' '+it.name)}${it.n>1?' ('+it.n+'×)':''}</span><span class="pill st-${status(it).c}">${status(it).t}</span></label>`).join('')).join('')}
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" data-act="cook-ok">✓ Austragen</button><button class="btn" data-act="close">Abbrechen</button></div>`);
+}
+function openSettings(){
+  modal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Einstellungen</h2><button class="icobtn" data-act="close" aria-label="Schließen">✕</button></div>
+  <div class="field"><span class="flab">Warnen, wenn etwas in so vielen Tagen abläuft</span><div class="seg">${[1,2,3,5,7].map(w=>`<button data-act="warn" data-w="${w}" class="${S.cfg.warn===w?'on':''}">${w} ${w===1?'Tag':'Tage'}</button>`).join('')}</div></div>
+  ${SITE&&'Notification' in window?`<div class="field"><span class="flab">Mitteilung</span><button class="btn" data-act="notify">${S.cfg.notify?'✓ Mitteilungen sind an':'🔔 Mitteilungen erlauben'}</button><span class="mini">Die App meldet sich, wenn du sie öffnest und etwas bald abläuft. Für eine Erinnerung zu einer festen Zeit nutze beim Lebensmittel „⏰ Kalender“.</span></div>`:''}
+  <div class="field"><span class="flab">Deine Daten</span><p class="mini" style="margin:0">Alles bleibt nur auf diesem Gerät. Nichts wird ins Internet geschickt. Wenn du den Browser-Speicher löschst, sind die Daten weg. Mach ab und zu eine Sicherung.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="export">⬇ Sicherung erstellen</button><label class="btn" for="imp">⬆ Sicherung einspielen</label><input type="file" id="imp" accept="application/json,.json" hidden></div><div id="expout"></div></div>
+  <div class="field"><span class="flab">Neu anfangen</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="reseed">Beispiele laden</button><button class="btn warn" data-act="wipe">Alles löschen</button></div></div>
+  <p class="mini">Lebensmittel-Retter · ${FOODS.length} Lebensmittel · ${RECIPES.length} Rezepte</p>`);
+}
+function doExport(){
+  const data=JSON.stringify({app:'lebensmittel-retter',v:1,datum:iso(today()),items:S.items,log:S.log});
+  if(SITE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='lebensmittel-retter-'+iso(today())+'.json';a.click();toast('Sicherung gespeichert')}
+  else{$('#expout').innerHTML=`<p class="mini">Kopiere diesen Text und speichere ihn als Datei mit der Endung .json:</p><textarea readonly style="width:100%;height:120px;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px">${esc(data)}</textarea><button class="btn" id="cpy">Kopieren</button>`;$('#cpy').onclick=()=>{navigator.clipboard.writeText(data).then(()=>toast('Kopiert'),()=>toast('Bitte von Hand kopieren'))}}
+}
+function ics(it){
+  const d=parseD(it.datum);d.setDate(d.getDate()-1);const ds=iso(d).replace(/-/g,'');
+  const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Lebensmittel-Retter//DE','BEGIN:VEVENT','UID:'+it.id+'@reste.kompassapps.de','DTSTAMP:'+iso(today()).replace(/-/g,'')+'T080000','DTSTART:'+ds+'T090000','DURATION:PT15M','SUMMARY:'+it.name+' läuft morgen ab','DESCRIPTION:Jetzt verbrauchen oder einfrieren. Rezepte: https://reste.kompassapps.de/#rezepte','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+it.name+' läuft morgen ab','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));a.download='erinnerung-'+it.key+'.ics';a.click();toast('Kalender-Datei erstellt. Öffnen und speichern.');
+}
+function askNotify(){Notification.requestPermission().then(p=>{S.cfg.notify=p==='granted';save();openSettings();if(S.cfg.notify)notifyNow(true)})}
+function notifyNow(force){
+  if(!SITE||!S.cfg.notify||!('Notification' in window)||Notification.permission!=='granted')return;
+  const u=urgent();if(!u.length)return;const tk=iso(today());if(!force&&S.cfg.lastNote===tk)return;S.cfg.lastNote=tk;save();
+  const body=u.slice(0,4).map(it=>it.name+' ('+status(it).t+')').join(', ');
+  const t='Bald verbrauchen: '+u.length+(u.length===1?' Lebensmittel':' Lebensmittel');
+  if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body,icon:'icon-192.png',badge:'icon-192.png',tag:'reste'})).catch(()=>{});
+}
+$('#setbtn').onclick=openSettings;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+
+/* ---------- Farbschema ---------- */
+function applyTheme(){const t=S.cfg.theme;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('[data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===t))}
+const thl=()=>document.querySelectorAll('.thl').forEach(s=>s.hidden=innerWidth<520);
+addEventListener('resize',thl);thl();
+applyTheme();
+$('#today').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+addEventListener('hashchange',route);
+route();
+notifyNow(false);
+window.__LR={S,RECIPES,FOODS,F,rate,haveMap};
+}
+</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
+</body>
+</html>
